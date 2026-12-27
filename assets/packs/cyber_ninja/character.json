@@ -1,0 +1,8 @@
+{
+  "id": "cyber_ninja",
+  "name": "Cyber Ninja",
+  "bossName": "Shadow Titan",
+  "winRequiredGoodGates": 5,
+  "greenGateColor": "#19BE4B",
+  "redGateColor": "#F43B2E"
+}

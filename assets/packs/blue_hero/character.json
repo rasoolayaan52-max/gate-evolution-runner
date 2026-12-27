@@ -1,0 +1,8 @@
+{
+  "id": "blue_hero",
+  "name": "Blue Hero",
+  "bossName": "Doll Guard",
+  "winRequiredGoodGates": 5,
+  "greenGateColor": "#19BE4B",
+  "redGateColor": "#F43B2E"
+}
