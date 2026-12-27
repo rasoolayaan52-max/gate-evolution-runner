@@ -1,0 +1,54 @@
+// Route Maven Central requests through Google's official Maven Central mirrors
+// so shared cloud runners (GitHub Actions) avoid HTTP 429 rate limits from
+// repo.maven.apache.org — including inside Flutter's included :gradle build.
+
+def googleCentral = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def googleCentralEu = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+
+def rewriteRepoUrls = { RepositoryHandler repos ->
+    repos.withType(MavenArtifactRepository).all { repo ->
+        def urlStr = repo.url.toString()
+        if (urlStr.startsWith('https://repo.maven.apache.org/maven2')) {
+            repo.setUrl(googleCentral)
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    rewriteRepoUrls(settings.pluginManagement.repositories)
+    rewriteRepoUrls(settings.dependencyResolutionManagement.repositories)
+}
+
+gradle.settingsEvaluated { settings ->
+    rewriteRepoUrls(settings.pluginManagement.repositories)
+    rewriteRepoUrls(settings.dependencyResolutionManagement.repositories)
+    // Prepend mirrors for plugin resolution before gradlePluginPortal()
+    // (which redirects Kotlin/common artifacts to repo.maven.apache.org).
+    def pm = settings.pluginManagement.repositories
+    if (pm.isEmpty()) {
+        pm.gradlePluginPortal()
+    }
+    [googleCentralEu, googleCentral].each { mirrorUrl ->
+        def exists = pm.toList().any { repo ->
+            repo instanceof MavenArtifactRepository && repo.url.toString() == mirrorUrl
+        }
+        if (!exists) {
+            pm.maven { url = uri(mirrorUrl) }
+            def added = pm.last()
+            pm.remove(added)
+            pm.addFirst(added)
+        }
+    }
+}
+
+gradle.beforeProject { project ->
+    rewriteRepoUrls(project.buildscript.repositories)
+    rewriteRepoUrls(project.repositories)
+}
+
+gradle.projectsEvaluated {
+    allprojects { project ->
+        rewriteRepoUrls(project.buildscript.repositories)
+        rewriteRepoUrls(project.repositories)
+    }
+}

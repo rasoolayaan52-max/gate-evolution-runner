@@ -1,6 +1,8 @@
 allprojects {
     repositories {
         google()
+        maven(url = "https://maven-central.storage-download.googleapis.com/maven2/")
+        maven(url = "https://maven-central-eu.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
